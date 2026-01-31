@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>PhoneStore Uganda</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Poppins}
+body{background:#f4f6f8}
+header{background:#111;color:#fff;padding:1rem 2rem;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10}
+header h1{font-size:1.6rem}
+.cart-btn{cursor:pointer}
+.hero{text-align:center;padding:3rem 1rem;background:#fff}
+.hero h2{font-size:2.3rem}
+.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:2rem;padding:2rem}
+.card{background:#fff;border-radius:15px;padding:1rem;box-shadow:0 15px 35px rgba(0,0,0,0.08);transition:.3s}
+.card:hover{transform:translateY(-6px)}
+.card img{width:100%;height:200px;object-fit:contain}
+.price{color:#0077ff;font-weight:bold;margin:.5rem 0}
+button{padding:.6rem;border:none;border-radius:10px;background:#0077ff;color:#fff;width:100%;cursor:pointer}
+button:hover{background:#005ad1}
+
+.panel{position:fixed;top:0;right:-100%;width:340px;height:100vh;background:#fff;padding:1rem;box-shadow:-10px 0 25px rgba(0,0,0,.1);transition:.4s;overflow-y:auto;z-index:20}
+.panel.active{right:0}
+.cart-item{display:flex;justify-content:space-between;margin:.5rem 0;font-size:.9rem}
+.total{font-weight:bold;margin:1rem 0}
+
+input,select{width:100%;padding:.6rem;margin:.4rem 0;border-radius:8px;border:1px solid #ccc}
+
+.admin{padding:2rem;background:#fff;margin:2rem;border-radius:15px}
+.admin h3{margin-bottom:1rem}
+
+footer{text-align:center;padding:1rem;background:#111;color:#fff;margin-top:2rem}
+.whatsapp{background:#25D366;margin-top:.5rem}
+.momo{background:#ffcc00;color:#000;margin-top:.5rem}
+.airtel{background:#e60000;margin-top:.5rem}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>📱 PhoneStore UG</h1>
+  <div class="cart-btn" onclick="toggleCart()">🛒 Cart (<span id="cartCount">0</span>)</div>
+</header>
+
+<section class="hero">
+  <h2>Buy Smartphones in Uganda</h2>
+  <p>Fast delivery • Mobile Money • WhatsApp Orders</p>
+</section>
+
+<section class="products" id="products"></section>
+
+<!-- CART -->
+<div class="panel" id="cartPanel">
+<h3>Your Cart</h3>
+<div id="cartItems"></div>
+<p class="total">Total: UGX <span id="total">0</span></p>
+
+<h4>Checkout</h4>
+<input placeholder="Full Name" id="name">
+<input placeholder="Phone Number">
+<select>
+  <option>MTN Mobile Money</option>
+  <option>Airtel Money</option>
+</select>
+<button onclick="placeOrder()">Place Order</button>
+<button class="whatsapp" onclick="whatsappOrder()">Order via WhatsApp</button>
+<button class="momo">Pay with MTN MoMo</button>
+<button class="airtel">Pay with Airtel Money</button>
+</div>
+
+<!-- ADMIN -->
+<section class="admin">
+<h3>Admin – Add New Phone</h3>
+<input id="pname" placeholder="Phone Name">
+<input id="pprice" placeholder="Price (UGX)">
+<input id="pimg" placeholder="Image URL">
+<button onclick="addProduct()">Add Product</button>
+</section>
+
+<footer>
+© 2026 PhoneStore Uganda | Built by Denise Mutoni
+</footer>
+
+<script>
+let products=[
+{name:"iPhone 14 Pro",price:3800000,img:"data:image/webp;base64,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"},
+{name:"Samsung S23",price:3200000,img:"https://th.bing.com/th/id/OIP.s0vynLhtUwHdEXT8GyyO6QHaEK?w=276&h=180&c=7&r=0&o=7&dpr=1.5&pid=1.7&rm=3"},
+{name:"Google Pixel 7",price:2500000,img:"https://th.bing.com/th/id/OIP.-GZtRPAwTcSn-BqJOTnVvAHaEK?w=276&h=180&c=7&r=0&o=7&dpr=1.5&pid=1.7&rm=3"}
+];
+
+let cart=[],total=0;
+
+function renderProducts(){
+const container=document.getElementById("products");
+container.innerHTML="";
+products.forEach(p=>{
+container.innerHTML+=`
+<div class="card">
+<img src="${p.img}">
+<h3>${p.name}</h3>
+<p class="price">UGX ${p.price.toLocaleString()}</p>
+<button onclick="addToCart('${p.name}',${p.price})">Add to Cart</button>
+</div>`;
+});
+}
+
+function addToCart(name,price){
+cart.push({name,price});
+total+=price;
+updateCart();
+}
+
+function updateCart(){
+const items=document.getElementById("cartItems");
+items.innerHTML="";
+cart.forEach(i=>{
+items.innerHTML+=`<div class="cart-item"><span>${i.name}</span><span>${i.price.toLocaleString()}</span></div>`;
+});
+document.getElementById("cartCount").innerText=cart.length;
+document.getElementById("total").innerText=total.toLocaleString();
+}
+
+function toggleCart(){
+document.getElementById("cartPanel").classList.toggle("active");
+}
+
+function placeOrder(){
+alert("Order placed successfully! Seller will contact you.");
+cart=[];total=0;updateCart();
+}
+
+function whatsappOrder(){
+let msg="Hello, I want to order:%0A";
+cart.forEach(i=>msg+=`${i.name} - UGX ${i.price}%0A`);
+msg+=`Total: UGX ${total}`;
+window.open(`https://wa.me/256700000000?text=${msg}`);
+}
+
+function addProduct(){
+products.push({
+name:pname.value,
+price:Number(pprice.value),
+img:pimg.value
+});
+renderProducts();
+pname.value=pprice.value=pimg.value="";
+}
+
+renderProducts();
+</script>
+
+</body>
+</html>
